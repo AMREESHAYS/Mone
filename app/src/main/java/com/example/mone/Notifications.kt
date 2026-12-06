@@ -7,17 +7,22 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import java.io.File
 
 /** Download progress + completion notifications. */
 object Notifications {
-    private const val CHANNEL = "downloads"
+    private const val CHANNEL = "downloads" // ongoing progress: silent
+    private const val RESULTS = "results" // finished / failed: should be noticed
 
-    /** The app's launcher icon as a bitmap, for the notification's large icon. */
-    private fun appIcon(context: Context): Bitmap? = try {
+    @Volatile private var icon: Bitmap? = null
+
+    /** The app's launcher icon as a bitmap (built once), for the notification's large icon. */
+    private fun appIcon(context: Context): Bitmap? = icon ?: buildIcon(context)?.also { icon = it }
+
+    private fun buildIcon(context: Context): Bitmap? = try {
         val d = context.packageManager.getApplicationIcon(context.packageName)
         val bmp = Bitmap.createBitmap(
             d.intrinsicWidth.coerceAtLeast(1),
@@ -34,8 +39,9 @@ object Notifications {
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(CHANNEL, "Downloads", NotificationManager.IMPORTANCE_LOW)
-            context.getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+            val nm = context.getSystemService(NotificationManager::class.java)
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Download progress", NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(RESULTS, "Finished downloads", NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 
@@ -64,39 +70,53 @@ object Notifications {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel all", cancelAll)
+            .setContentIntent(openQueue(context))
             .build()
     }
 
-    fun complete(context: Context, id: Int, title: String, uri: Uri?) {
-        val builder = NotificationCompat.Builder(context, CHANNEL)
+    private fun openQueue(context: Context) = PendingIntent.getActivity(
+        context, 0, Intent(context, QueueActivity::class.java),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    fun complete(context: Context, id: Int, title: String, file: File) {
+        val view = context.fileIntent(file)
+        val n = NotificationCompat.Builder(context, RESULTS)
             .setSmallIcon(R.drawable.ic_stat_mone)
             .setLargeIcon(appIcon(context))
             .setContentTitle("Saved to Mone ✓")
             .setContentText(title)
             .setAutoCancel(true)
-        if (uri != null) {
-            val view = Intent(Intent.ACTION_VIEW)
-                .setDataAndType(uri, context.contentResolver.getType(uri) ?: "*/*")
-                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            builder.setContentIntent(
+            .setContentIntent(
                 PendingIntent.getActivity(
                     context, id, view,
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
                 ),
             )
-        }
-        notify(context, id, builder.build())
+            .build()
+        notify(context, id, n)
     }
 
-    fun failed(context: Context, id: Int, message: String) {
-        val n = NotificationCompat.Builder(context, CHANNEL)
+    fun failed(context: Context, task: DownloadStore.Task, message: String) {
+        val retryIntent = DownloadService.intent(context, task.url, task.format, task.trimStart, task.trimEnd)
+            .putExtra(DownloadService.EXTRA_DISMISS, task.id)
+        val flags = PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        val retry = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(context, task.id, retryIntent, flags)
+        } else {
+            PendingIntent.getService(context, task.id, retryIntent, flags)
+        }
+        val n = NotificationCompat.Builder(context, RESULTS)
             .setSmallIcon(R.drawable.ic_stat_mone)
             .setLargeIcon(appIcon(context))
             .setContentTitle("Download failed")
-            .setContentText(message.take(120))
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setContentIntent(openQueue(context))
+            .addAction(android.R.drawable.ic_menu_rotate, "Retry", retry)
             .setAutoCancel(true)
             .build()
-        notify(context, id, n)
+        notify(context, task.id, n)
     }
 
     private fun notify(context: Context, id: Int, n: android.app.Notification) {

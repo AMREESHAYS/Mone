@@ -2,4 +2,8 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Brand: the launcher icon's yellow and near-black. -->
+    <color name="mone_yellow">#FFFFC93C</color>
+    <color name="mone_ink">#FF1A1A1A</color>
+    <color name="mone_amber_dark">#FF6B5300</color>
 </resources>

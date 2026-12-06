@@ -1,14 +1,17 @@
 package com.example.mone
 
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.NotificationManagerCompat
 
 /**
  * Transparent dialog activity registered as a share target. Sharing a link from
- * Instagram (or anywhere) into Mone pops a confirm dialog with a Download button.
+ * Instagram (or anywhere) into Mone pops a dialog to pick the quality and download.
  */
 class ShareActivity : AppCompatActivity() {
 
@@ -28,28 +31,35 @@ class ShareActivity : AppCompatActivity() {
     private fun extractUrl(intent: Intent): String? {
         if (intent.action != Intent.ACTION_SEND) return null
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
-        return Regex("""https?://\S+""").find(text)?.value
+        return Regex("""https?://\S+""").find(text)?.value?.trimEnd(')', ']', '.', ',', '"', '\'')
     }
 
     private fun showConfirmDialog(url: String) {
-        val dialog = AlertDialog.Builder(this)
-            .setTitle("Download this?")
-            .setMessage(url)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Download", null) // wired below so it doesn't auto-dismiss
-            .setOnCancelListener { finish() }
-            .create()
+        // Same remembered choice as the Download screen.
+        val prefs = getSharedPreferences("mone_main", Context.MODE_PRIVATE)
+        val formats = DownloadFormat.entries
+        var chosen = runCatching { DownloadFormat.valueOf(prefs.getString("last_format", "")!!) }
+            .getOrDefault(DownloadFormat.BEST)
+        val host = runCatching { Uri.parse(url).host?.removePrefix("www.") }.getOrNull() ?: url.take(40)
 
-        dialog.setOnShowListener {
-            dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener { finish() }
-            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-                // Hand off to the foreground service; progress + cancel live in the notification.
-                Toast.makeText(applicationContext, "Downloading…", Toast.LENGTH_SHORT).show()
-                DownloadService.enqueue(this, url)
-                dialog.dismiss()
+        AlertDialog.Builder(this)
+            .setTitle("Download from $host")
+            .setSingleChoiceItems(formats.map { it.label }.toTypedArray(), formats.indexOf(chosen)) { _, i ->
+                chosen = formats[i]
+            }
+            .setNegativeButton("Cancel") { _, _ -> finish() }
+            .setPositiveButton("Download") { _, _ ->
+                prefs.edit().putString("last_format", chosen.name).apply()
+                DownloadService.enqueue(this, url, chosen)
+                val where = if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
+                    "Downloading… progress is in your notifications."
+                } else {
+                    "Downloading… open Mone › Downloads in progress to follow it."
+                }
+                Toast.makeText(applicationContext, where, Toast.LENGTH_LONG).show()
                 finish()
             }
-        }
-        dialog.show()
+            .setOnCancelListener { finish() }
+            .show()
     }
 }

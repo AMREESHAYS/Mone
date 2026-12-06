@@ -10,32 +10,46 @@ object HistoryStore {
     private const val KEY = "items"
     private const val MAX = 200
 
-    data class Entry(val name: String, val time: Long, val uri: String?)
+    /** [source]: the link it came from; [path]: the saved file. Both null for entries from before v1.2. */
+    data class Entry(val name: String, val time: Long, val uri: String?, val source: String? = null, val path: String? = null)
 
+    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    // Synchronized: two downloads can finish together, and read-modify-write would drop one.
+    @Synchronized
     fun add(context: Context, entry: Entry) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val arr = JSONArray(prefs.getString(KEY, "[]"))
-        val obj = JSONObject()
-            .put("name", entry.name)
-            .put("time", entry.time)
-            .put("uri", entry.uri ?: JSONObject.NULL)
-        val out = JSONArray().put(obj)
+        val arr = JSONArray(prefs(context).getString(KEY, "[]"))
+        val out = JSONArray().put(toJson(entry))
         for (i in 0 until minOf(arr.length(), MAX - 1)) out.put(arr.get(i))
-        prefs.edit().putString(KEY, out.toString()).apply()
+        prefs(context).edit().putString(KEY, out.toString()).apply()
     }
 
+    @Synchronized
     fun all(context: Context): List<Entry> {
-        val arr = JSONArray(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, "[]"),
-        )
+        val arr = JSONArray(prefs(context).getString(KEY, "[]"))
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
-            val uri = if (o.isNull("uri")) null else o.getString("uri")
-            Entry(o.getString("name"), o.getLong("time"), uri)
+            fun opt(k: String) = if (o.isNull(k)) null else o.optString(k, "").ifEmpty { null }
+            Entry(o.getString("name"), o.getLong("time"), opt("uri"), opt("source"), opt("path"))
         }
     }
 
-    fun clear(context: Context) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(KEY).apply()
+    @Synchronized
+    fun remove(context: Context, entry: Entry) {
+        val out = JSONArray()
+        all(context).filter { it != entry }.forEach { out.put(toJson(it)) }
+        prefs(context).edit().putString(KEY, out.toString()).apply()
     }
+
+    @Synchronized
+    fun clear(context: Context) {
+        prefs(context).edit().remove(KEY).apply()
+    }
+
+    private fun toJson(e: Entry) = JSONObject()
+        .put("name", e.name)
+        .put("time", e.time)
+        .put("uri", e.uri ?: JSONObject.NULL)
+        .put("source", e.source ?: JSONObject.NULL)
+        .put("path", e.path ?: JSONObject.NULL)
 }

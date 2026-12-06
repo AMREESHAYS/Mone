@@ -38,16 +38,16 @@ A clean, open-source Android video downloader powered by [yt-dlp](https://github
 ## ✨ Features
 
 - 🔗 **Paste & download** — reels, posts, and videos from 1000+ sites yt-dlp supports.
-- 🎚️ **Quality picker** — choose Best / 1080p / 720p, or **Audio only (M4A)** to grab just the sound.
+- 🎚️ **Quality picker** — choose Best / 1080p / 720p, or **Audio only (M4A)** to grab just the sound. Mone remembers your last choice, and the share dialog offers the same options.
 - ✂️ **Clip trimmer** — keep only a section of a video or audio track (e.g. `0:30`–`1:15`). The full file is downloaded, then cut without re-encoding, so cuts land on the nearest keyframe.
-- 🖇️ **Download queue** — paste multiple links at once; they process a few at a time with a live list and per-item cancel.
+- 🖇️ **Download queue** — paste multiple links at once; they process a few at a time with a live list, per-item cancel, the reason a download failed, and one-tap **Retry**. Downloads Android kills mid-way are offered for restart next time you open Mone.
 - 🌆 **Image links too** — direct image URLs are fetched straight to your gallery.
 - 📲 **Share to Mone** — share a reel straight from Instagram into the app. No copy-paste.
 - 🔐 **In-app Instagram login** — sign in with your own account for login-gated reels. Your session is kept in the app's private internal storage (never shared), and the login shows *your* device, not a fake one.
-- 🎬 **Ready-to-play files** — grabs the best file that already has sound; if a site only serves video and audio separately, downloads both and merges them with ffmpeg. (On sites like YouTube, this can mean "Best" is below the maximum resolution.)
+- 🎬 **Real quality, ready to play** — on sites that serve video and audio separately (e.g. Instagram, X, Pinterest), downloads the best of each and merges them with ffmpeg (no re-encode), instead of settling for a lower-quality combined file. H.264 is preferred so every phone plays the result. Sites with only one combined file get that file. Files are named after the video's title.
 - 💬 **WhatsApp status saver** — browse statuses you've viewed and **save them all** to your gallery, organized by date.
 - 🔔 **Notifications & background downloads** — downloads keep running when you leave the app; tap the notification to play.
-- 🕑 **History & queue** — everything you've downloaded, one tap to replay.
+- 🕑 **History & queue** — everything you've downloaded, one tap to replay; long-press to share the file, copy the original link or download it again.
 - 🔄 **Update check** — the app checks GitHub for new releases and offers to install them. The yt-dlp engine is bundled, so it updates with each app release.
 
 ## 📥 Install
@@ -75,7 +75,7 @@ Other heavy-handed skins (Samsung One UI, Oppo/Realme ColorOS, Vivo Funtouch) ha
 ## 🚀 Usage
 
 - **Any video:** paste the link and tap **Download**.
-- **Instagram reels:** tap **Log in to Instagram** once and sign in with your own account, then download.
+- **Instagram reels:** share or paste the link. If a reel needs an account, tap **Log in to Instagram** once and sign in with your own account.
 - **From other apps:** hit **Share → Mone** and confirm.
 
 ## 🌐 Site support
@@ -84,10 +84,10 @@ yt-dlp knows 1000+ sites, but many block the free on-device engine (no browser i
 
 | | Sites |
 |---|---|
-| ✅ Works | X / Twitter (up to 4K), Pinterest, Rumble, Twitch clips, Kick clips, LinkedIn, Snapchat Spotlight, Bluesky, Imgur, VK, Archive.org, Dailymotion, Bilibili, SoundCloud, Bandcamp, Mixcloud (slow) |
+| ✅ Works | X / Twitter (up to 4K), Pinterest, Rumble, Twitch clips, Kick clips, LinkedIn, Snapchat Spotlight, Bluesky, Imgur, VK, Archive.org, SoundCloud, Bandcamp, Mixcloud (slow) |
 | ⚠️ Some links | Facebook (public videos only) |
-| 🔐 Needs login | Instagram (use the in-app login) |
-| ❌ Doesn't work | Vimeo, TikTok, Tumblr and 9GAG (block the engine), Reddit (needs a logged-in account; Mone only supports Instagram login), Threads (not supported by yt-dlp) |
+| 🔐 Login for some | Instagram (public reels usually work without logging in; use the in-app login for the rest) |
+| ❌ Doesn't work | Vimeo, TikTok, Tumblr, 9GAG, Dailymotion and Bilibili (block the engine; Dailymotion and Bilibili since late 2026), Reddit (needs a logged-in account; Mone only supports Instagram login), Threads (not supported by yt-dlp) |
 | 🎲 Unreliable | YouTube (see FAQ) |
 
 Sites change often, so this list can go out of date between releases.
@@ -115,8 +115,8 @@ Mone is a thin Kotlin front-end. The heavy lifting is done by:
 
 ## ⚠️ Limitations
 
-- Instagram reels require logging in with your own account.
-- Vimeo, TikTok, Tumblr, 9GAG and Reddit don't work (see [Site support](#-site-support)).
+- Some Instagram reels require logging in with your own account.
+- Vimeo, TikTok, Tumblr, 9GAG, Dailymotion, Bilibili and Reddit don't work (see [Site support](#-site-support)).
 - Uses the free/LGPL ffmpeg build — some codecs and max-resolution merges may be limited.
 - yt-dlp is bundled at a fixed version and only updates with new app releases; sites change often, so an extractor can break until the next release.
 - Built on a young third-party library — treat as experimental.

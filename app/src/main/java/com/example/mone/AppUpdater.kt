@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.widget.ProgressBar
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
@@ -12,6 +13,7 @@ import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 
 /**
@@ -91,24 +93,66 @@ object AppUpdater {
     }
 
     private fun downloadAndInstall(activity: Activity, tag: String, apkUrl: String) {
-        Toast.makeText(activity, "Downloading update…", Toast.LENGTH_SHORT).show()
+        val bar = ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal).apply {
+            isIndeterminate = true
+            max = 100
+            setPadding(64, 32, 64, 0)
+        }
+        val cancelled = AtomicBoolean(false)
+        val dialog = AlertDialog.Builder(activity)
+            .setTitle("Downloading Mone $tag…")
+            .setView(bar)
+            .setCancelable(false)
+            .setNegativeButton("Cancel") { _, _ -> cancelled.set(true) }
+            .show()
+        val app = activity.applicationContext
         thread {
             try {
-                val apk = File(activity.cacheDir, "Mone-$tag.apk")
+                // Old update APKs are 60+ MB each; keep only the one being downloaded.
+                app.cacheDir.listFiles { f -> f.name.startsWith("Mone-") && f.name.endsWith(".apk") }?.forEach { it.delete() }
+                val apk = File(app.cacheDir, "Mone-$tag.apk")
                 val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
                     instanceFollowRedirects = true
                     connectTimeout = 30000
                     readTimeout = 30000
                 }
-                conn.inputStream.use { input -> apk.outputStream().use { input.copyTo(it) } }
-                val uri = FileProvider.getUriForFile(activity, "${activity.packageName}.fileprovider", apk)
+                if (conn.responseCode !in 200..299) throw IllegalStateException("HTTP ${conn.responseCode}")
+                val total = conn.contentLengthLong
+                conn.inputStream.use { input ->
+                    apk.outputStream().use { out ->
+                        val buf = ByteArray(64 * 1024)
+                        var done = 0L
+                        var lastPct = -1
+                        while (true) {
+                            if (cancelled.get()) throw InterruptedException()
+                            val n = input.read(buf)
+                            if (n < 0) break
+                            out.write(buf, 0, n)
+                            done += n
+                            val pct = if (total > 0) (done * 100 / total).toInt() else -1
+                            if (pct != lastPct && pct >= 0) {
+                                lastPct = pct
+                                main.post { bar.isIndeterminate = false; bar.progress = pct }
+                            }
+                        }
+                    }
+                }
+                val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", apk)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, "application/vnd.android.package-archive")
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                main.post { activity.startActivity(intent) }
+                main.post {
+                    if (dialog.isShowing) runCatching { dialog.dismiss() }
+                    app.startActivity(intent)
+                }
+            } catch (e: InterruptedException) {
+                // user cancelled
             } catch (e: Exception) {
-                main.post { Toast.makeText(activity, "Update download failed.", Toast.LENGTH_SHORT).show() }
+                main.post {
+                    if (dialog.isShowing) runCatching { dialog.dismiss() }
+                    Toast.makeText(app, "Update download failed. Try again later.", Toast.LENGTH_LONG).show()
+                }
             }
         }
     }

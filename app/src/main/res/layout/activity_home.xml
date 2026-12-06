@@ -26,7 +26,7 @@
                 android:layout_height="96dp"
                 android:layout_marginTop="24dp"
                 android:src="@mipmap/ic_launcher"
-                android:contentDescription="Mone" />
+                android:importantForAccessibility="no" />
 
             <TextView
                 android:layout_width="wrap_content"
@@ -34,41 +34,41 @@
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="28dp"
                 android:text="Mone"
-                android:textSize="26sp" />
+                android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/downloadButton"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="⬇  Download video" />
+                android:text="Download video" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/statusButton"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="WhatsApp status saver" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/queueButton"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Downloads / queue" />
+                android:text="Downloads in progress" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/historyButton"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:text="Download history" />
 
-            <Button
+            <com.google.android.material.button.MaterialButton
                 android:id="@+id/loginButton"
-                style="?attr/materialButtonOutlinedStyle"
+                style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"

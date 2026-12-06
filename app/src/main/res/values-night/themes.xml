@@ -1,7 +1,15 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.Mone" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your dark theme here. -->
-        <!-- <item name="colorPrimary">@color/my_dark_primary</item> -->
+        <item name="colorPrimary">@color/mone_yellow</item>
+        <item name="colorOnPrimary">@color/mone_ink</item>
+        <item name="colorPrimaryContainer">@color/mone_amber_dark</item>
+        <item name="colorOnPrimaryContainer">@color/white</item>
+        <item name="colorSecondaryContainer">@color/mone_amber_dark</item>
+        <item name="colorOnSecondaryContainer">@color/white</item>
+    </style>
+
+    <style name="Theme.Mone.Dialog" parent="Theme.Material3.DayNight.Dialog">
+        <item name="colorPrimary">@color/mone_yellow</item>
+        <item name="colorOnPrimary">@color/mone_ink</item>
     </style>
 </resources>

@@ -1,12 +1,19 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
     <style name="Base.Theme.Mone" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <!-- Dark amber, not the icon yellow: white text on yellow is unreadable. -->
+        <item name="colorPrimary">@color/mone_amber_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/mone_yellow</item>
+        <item name="colorOnPrimaryContainer">@color/mone_ink</item>
+        <item name="colorSecondaryContainer">@color/mone_yellow</item>
+        <item name="colorOnSecondaryContainer">@color/mone_ink</item>
     </style>
 
     <style name="Theme.Mone" parent="Base.Theme.Mone" />
 
     <!-- Floating popup used by the share target. -->
-    <style name="Theme.Mone.Dialog" parent="Theme.Material3.DayNight.Dialog" />
+    <style name="Theme.Mone.Dialog" parent="Theme.Material3.DayNight.Dialog">
+        <item name="colorPrimary">@color/mone_amber_dark</item>
+        <item name="colorOnPrimary">@color/white</item>
+    </style>
 </resources>

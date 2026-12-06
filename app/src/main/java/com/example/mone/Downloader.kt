@@ -1,7 +1,10 @@
 package com.example.mone
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.core.content.ContextCompat
 import android.os.Environment
 import com.arthenica.ffmpegkit.FFmpegKit
 import com.arthenica.ffmpegkit.ReturnCode
@@ -12,38 +15,38 @@ import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 
 /** Result of a download attempt. */
 sealed class Outcome {
-    data class Ok(val file: File) : Outcome()
+    data class Ok(val file: File, val note: String = "") : Outcome()
     data class Err(val message: String) : Outcome()
     object Cancelled : Outcome()
 }
 
 /** What the user chose to download. */
 enum class DownloadFormat(val label: String) {
-    BEST("Best video"),
+    BEST("Best quality"),
     P1080("1080p"),
     P720("720p"),
-    AUDIO("Audio (M4A)");
+    AUDIO("Audio only (M4A)");
+
+    /** Height filter; `<=?` keeps formats whose height the site doesn't report. */
+    private val cap: String
+        get() = when (this) {
+            P1080 -> "[height<=?1080]"
+            P720 -> "[height<=?720]"
+            else -> ""
+        }
 
     /** yt-dlp single-file selector (video modes). Prefers mp4: some sites rank formats Android can't play (e.g. Theora .ogv) first. */
     val single: String
-        get() = when (this) {
-            BEST -> "b[ext=mp4]/b"
-            P1080 -> "b[height<=1080][ext=mp4]/b[height<=1080]"
-            P720 -> "b[height<=720][ext=mp4]/b[height<=720]"
-            AUDIO -> "ba/bestaudio/best"
-        }
+        get() = if (this == AUDIO) "ba/bestaudio/best" else "b$cap[ext=mp4]/b$cap/bv*$cap"
 
-    /** yt-dlp video-only selector for the separate-streams path. */
+    /** yt-dlp video selector for the separate-streams path. Prefers H.264, which every phone plays in hardware. */
     val video: String
-        get() = when (this) {
-            BEST -> "bv*"
-            P1080 -> "bv*[height<=1080]"
-            P720 -> "bv*[height<=720]"
-            AUDIO -> "bv*"
-        }
+        get() = "bv*$cap[vcodec^=avc]/bv*$cap[ext=mp4]/bv*$cap"
 }
 
 /**
@@ -61,59 +64,128 @@ object Downloader {
     /** Cookies stored in internal (app-private) storage — not readable by other apps. */
     fun cookiesFile(context: Context): File = File(context.filesDir, "cookies.txt")
 
-    fun hasStorageAccess(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()
+    /** Android 11+: "All files access". Android 7–10: the runtime write permission (+ legacy storage on 10). */
+    fun hasStorageAccess(context: Context): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            Environment.isExternalStorageManager()
+        } else {
+            ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) ==
+                PackageManager.PERMISSION_GRANTED
+        }
+
+    private val jobSeq = AtomicInteger()
 
     fun run(
         context: Context,
-        url: String,
+        link: String,
         format: DownloadFormat,
         cancelled: AtomicBoolean,
         onProgress: (percent: Int, line: String) -> Unit,
         trimStartSec: Int = -1,
         trimEndSec: Int = -1,
+        onTitle: (String) -> Unit = {},
     ): Outcome {
         val appContext = context.applicationContext
-        if (!hasStorageAccess()) return Outcome.Err("Grant “All files access” to Mone first, then try again.")
+        if (!hasStorageAccess(appContext)) {
+            return Outcome.Err(
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) "Grant “All files access” to Mone first, then try again."
+                else "Open Mone and allow storage access first, then try again.",
+            )
+        }
 
         val outDir = downloadDir().apply { mkdirs() }
+        val url = resolveInstagramShare(link)
 
         // Direct image links: just fetch them over HTTP (yt-dlp is for video).
-        if (looksLikeImage(url) && format != DownloadFormat.AUDIO) return downloadImage(url, outDir, onProgress)
+        // Android blocks cleartext HTTP from Java, so http:// image links go over https.
+        if (looksLikeImage(url) && format != DownloadFormat.AUDIO) {
+            return downloadImage(url.replaceFirst(Regex("^http://", RegexOption.IGNORE_CASE), "https://"), outDir, onProgress)
+        }
 
         val cookies = cookiesFile(appContext)
+        fun err(r: YtDlpResponse?) = Outcome.Err(humanize(r?.errorOutput.orEmpty(), cookies.exists()))
+        var useCookies = cookies.exists()
         fun common(req: YtDlpRequest): YtDlpRequest {
-            if (cookies.exists()) req.addOption("--cookies", cookies.absolutePath)
+            if (useCookies) req.addOption("--cookies", cookies.absolutePath)
             return req.addOption("--no-playlist")
         }
 
-        val jobDir = File(outDir, ".mone_job_${System.currentTimeMillis()}").apply { mkdirs() }
+        // Unique per job: two jobs can start in the same millisecond, and each deletes its own dir when done.
+        val jobDir = File(outDir, ".mone_job_${System.currentTimeMillis()}_${jobSeq.incrementAndGet()}").apply { mkdirs() }
+
+        // Each yt-dlp run writes "<prefix>_<title>.<ext>" so runs never pick up each other's files.
+        // The title is only known once yt-dlp names its file ("v_<title>.mp4.part"); report it once.
+        var titled = false
+        fun reportTitle(prefix: String) {
+            if (titled) return
+            val f = jobDir.listFiles { f -> f.name.startsWith("${prefix}_") }?.firstOrNull() ?: return
+            val title = f.name.substringBefore(".part").substringBefore(".ytdl").substringBeforeLast('.').substringAfter('_')
+            if (title.isNotBlank()) {
+                titled = true
+                onTitle(title)
+            }
+        }
+
+        // [from]..[to]: the slice of the overall progress bar this run fills, so it doesn't restart at 0.
+        fun ytdlp(prefix: String, selector: String, from: Int = 0, to: Int = 100): YtDlpResponse? {
+            fun once() = runYtdlp(
+                common(
+                    YtDlpRequest(url)
+                        .setOutputTemplate("${jobDir.absolutePath}/${prefix}_%(title).80s.%(ext)s")
+                        .addOption("-f", selector),
+                ),
+                cancelled,
+            ) { p, line ->
+                reportTitle(prefix)
+                onProgress(if (p > 0) from + p * (to - from) / 100 else from, line)
+            }
+            val r = once()
+            // Without impersonation, yt-dlp's logged-in Instagram API call can fail (HTTP 400) on
+            // posts the logged-out route serves fine, so retry once without the login (and keep it off).
+            if (useCookies && r != null && !cancelled.get() && instagramFailed(r.errorOutput.orEmpty())) {
+                useCookies = false
+                return once()
+            }
+            return r
+        }
+
+        fun output(prefix: String): File? = jobDir.listFiles { f ->
+            f.name.startsWith("${prefix}_") && f.extension !in setOf("part", "ytdl") && f.length() > 0
+        }?.maxByOrNull { it.lastModified() }
+
+        // "v_My clip.mp4" -> "My clip"
+        fun baseName(f: File) = f.nameWithoutExtension.substringAfter('_').ifBlank { "mone_${System.currentTimeMillis()}" }
+
+        var note = ""
 
         // Cut the given file to [trimStartSec, trimEndSec] with a stream-copy (no re-encode).
         fun trimmed(file: File): File {
             if (trimStartSec < 0 && trimEndSec < 0) return file
             onProgress(-1, "Trimming clip…")
             val start = if (trimStartSec > 0) trimStartSec else 0
-            val out = File(jobDir, "clip_${System.currentTimeMillis()}.${file.extension}")
+            val out = File(jobDir, "clip.${file.extension}")
             // Argument array (not a parsed string) so paths with spaces/special chars are safe.
             val args = mutableListOf("-y")
             if (start > 0) { args.add("-ss"); args.add(start.toString()) }
             args.add("-i"); args.add(file.absolutePath)
             if (trimEndSec > start) { args.add("-t"); args.add((trimEndSec - start).toString()) }
             args.add("-c"); args.add("copy"); args.add(out.absolutePath)
-            val session = FFmpegKit.executeWithArguments(args.toTypedArray())
-            return if (ReturnCode.isSuccess(session.returnCode) && out.exists() && out.length() > 0) out else file
+            val ok = runCatching { ReturnCode.isSuccess(FFmpegKit.executeWithArguments(args.toTypedArray()).returnCode) }
+                .getOrDefault(false)
+            if (ok && out.exists() && out.length() > 0) return out
+            note = "Couldn't trim it, so the full video was saved."
+            return file
         }
 
-        fun publish(file: File): File {
-            var dest = File(outDir, file.name)
+        fun publish(file: File, base: String): Outcome.Ok {
+            var dest = File(outDir, "$base.${file.extension}")
             var i = 1
             while (dest.exists()) {
-                dest = File(outDir, "${file.nameWithoutExtension} ($i).${file.extension}")
+                dest = File(outDir, "$base ($i).${file.extension}")
                 i++
             }
             if (!file.renameTo(dest)) file.copyTo(dest, overwrite = false)
-            return dest
+            return Outcome.Ok(dest, note)
         }
 
         try {
@@ -124,97 +196,107 @@ object Downloader {
             // offers Opus/webm, transcode to m4a (AAC) — the free ffmpeg has that encoder.
             if (format == DownloadFormat.AUDIO) {
                 onProgress(0, "Fetching audio…")
-                val ra = runYtdlp(
-                    common(
-                        YtDlpRequest(url).setOutputTemplate("${jobDir.absolutePath}/a.%(ext)s")
-                            .addOption("-f", "ba[ext=m4a]/ba/bestaudio/best"),
-                    ),
-                    cancelled, onProgress,
-                )
+                val ra = ytdlp("a", "ba[ext=m4a]/ba/bestaudio/best")
                 if (cancelled.get()) return Outcome.Cancelled
-                val raw = jobDir.listFiles { f -> f.name.startsWith("a.") }?.firstOrNull()
-                if (ra?.isSuccess != true || raw == null) {
-                    return Outcome.Err(humanize(ra?.errorOutput.orEmpty()))
-                }
+                val raw = output("a") ?: return err(ra)
+                val name = baseName(raw)
                 val aFile = trimmed(raw)
                 // Already m4a/mp4 (AAC) → publish as-is, no re-encode.
-                if (aFile.extension.lowercase() in setOf("m4a", "mp4", "aac")) {
-                    return Outcome.Ok(publish(aFile))
-                }
+                if (aFile.extension.lowercase() in setOf("m4a", "mp4", "aac")) return publish(aFile, name)
                 onProgress(-1, "Converting audio…")
-                val m4a = File(jobDir, "mone_${System.currentTimeMillis()}.m4a")
-                val session = FFmpegKit.executeWithArguments(
-                    arrayOf("-y", "-i", aFile.absolutePath, "-vn", "-c:a", "aac", "-b:a", "192k", m4a.absolutePath),
-                )
-                return if (ReturnCode.isSuccess(session.returnCode) && m4a.exists() && m4a.length() > 0) {
-                    Outcome.Ok(publish(m4a))
-                } else {
-                    Outcome.Ok(publish(aFile)) // last resort: keep the raw audio
+                val m4a = File(jobDir, "converted.m4a")
+                val ok = runCatching {
+                    ReturnCode.isSuccess(
+                        FFmpegKit.executeWithArguments(
+                            arrayOf("-y", "-i", aFile.absolutePath, "-vn", "-c:a", "aac", "-b:a", "192k", m4a.absolutePath),
+                        ).returnCode,
+                    )
+                }.getOrDefault(false)
+                // Last resort: keep the raw audio.
+                return publish(if (ok && m4a.exists() && m4a.length() > 0) m4a else aFile, name)
+            }
+
+            // 1) Best video + best audio as separate streams, muxed. Tried first because the best
+            //    *single* file is often far worse (YouTube's is 360p). Audio goes first: it is small
+            //    and tells us quickly whether the site has separate streams at all.
+            onProgress(0, "Fetching audio…")
+            val ra = ytdlp("a", "ba[ext=m4a]/ba", 0, 10) // audio is usually ~10% of the bytes
+            if (cancelled.get()) return Outcome.Cancelled
+            val aFile = output("a")
+            if (aFile == null) {
+                // Network, login, private post…: a single-file attempt would fail the same way.
+                if (!formatMissing(ra)) return err(ra)
+            } else {
+                onProgress(10, "Fetching video…")
+                val rv = ytdlp("v", format.video, 10, 100)
+                if (cancelled.get()) return Outcome.Cancelled
+                val vFile = output("v")
+                if (vFile != null) {
+                    onProgress(-1, "Merging video + audio…")
+                    val out = File(jobDir, "merged.mp4")
+                    // Stream copy (no re-encode). Explicit maps: the "video" may itself carry audio.
+                    val ok = runCatching {
+                        ReturnCode.isSuccess(
+                            FFmpegKit.executeWithArguments(
+                                arrayOf(
+                                    "-y", "-i", vFile.absolutePath, "-i", aFile.absolutePath,
+                                    "-map", "0:v:0", "-map", "1:a:0", "-c", "copy", out.absolutePath,
+                                ),
+                            ).returnCode,
+                        )
+                    }.getOrDefault(false) // no ffmpeg for this CPU (x86 emulator): fall back to a single file
+                    if (cancelled.get()) return Outcome.Cancelled
+                    if (ok && out.exists() && out.length() > 0) return publish(trimmed(out), baseName(vFile))
+                } else if (!formatMissing(rv)) {
+                    return err(rv)
                 }
             }
 
-            // 1) Best single file (already has audio+video) — no merge needed.
-            val r1 = runYtdlp(
-                common(
-                    YtDlpRequest(url)
-                        .setOutputTemplate("${jobDir.absolutePath}/%(title).80s.%(ext)s")
-                        .addOption("-f", format.single),
-                ),
-                cancelled, onProgress,
-            )
-            if (cancelled.get()) return Outcome.Cancelled
-            if (r1?.isSuccess == true) {
-                val file = jobDir.listFiles()?.maxByOrNull { it.lastModified() }
-                    ?: return Outcome.Err("Downloaded, but file not found.")
-                return Outcome.Ok(publish(trimmed(file)))
-            }
-
-            // 2) Separate streams (Pinterest/HLS) — download video + audio, then mux.
+            // 2) Best single file that already has audio + video (or video only, e.g. silent GIF posts).
             onProgress(0, "Fetching video…")
-            val rv = runYtdlp(
-                common(
-                    YtDlpRequest(url).setOutputTemplate("${jobDir.absolutePath}/v.%(ext)s")
-                        .addOption("-f", format.video),
-                ),
-                cancelled, onProgress,
-            )
+            val r1 = ytdlp("s", format.single)
             if (cancelled.get()) return Outcome.Cancelled
-
-            onProgress(0, "Fetching audio…")
-            val ra = runYtdlp(
-                common(
-                    YtDlpRequest(url).setOutputTemplate("${jobDir.absolutePath}/a.%(ext)s")
-                        .addOption("-f", "ba"),
-                ),
-                cancelled, onProgress,
-            )
-            if (cancelled.get()) return Outcome.Cancelled
-
-            val vFile = jobDir.listFiles { f -> f.name.startsWith("v.") }?.firstOrNull()
-            val aFile = jobDir.listFiles { f -> f.name.startsWith("a.") }?.firstOrNull()
-            if (rv?.isSuccess != true || ra?.isSuccess != true || vFile == null || aFile == null) {
-                val raw = (rv?.errorOutput.orEmpty()).ifBlank { ra?.errorOutput.orEmpty() }
-                    .ifBlank { r1?.errorOutput.orEmpty() }
-                return Outcome.Err(humanize(raw))
-            }
-
-            // 3) Mux with ffmpeg-kit (stream copy — no re-encode).
-            onProgress(-1, "Merging video + audio…")
-            if (cancelled.get()) return Outcome.Cancelled
-            val out = File(jobDir, "mone_${System.currentTimeMillis()}.mp4")
-            val session = FFmpegKit.executeWithArguments(
-                arrayOf("-y", "-i", vFile.absolutePath, "-i", aFile.absolutePath, "-c", "copy", out.absolutePath),
-            )
-            return if (ReturnCode.isSuccess(session.returnCode) && out.exists()) {
-                Outcome.Ok(publish(trimmed(out)))
-            } else {
-                Outcome.Err("Merge failed. Try again or a different link.")
-            }
+            val file = output("s") ?: return err(r1)
+            return publish(trimmed(file), baseName(file))
         } catch (e: Throwable) { // Throwable: a missing ffmpeg native lib throws an Error, not an Exception
-            return if (cancelled.get()) Outcome.Cancelled else Outcome.Err("Error: ${e.message}")
+            return if (cancelled.get()) Outcome.Cancelled else Outcome.Err("Something went wrong: ${e.message}")
         } finally {
             jobDir.deleteRecursively()
+            // The library can't kill yt-dlp: a cancelled run may recreate the dir and write a few
+            // more seconds of data before it notices. Sweep again once it has given up.
+            if (cancelled.get()) thread { repeat(3) { Thread.sleep(20_000); jobDir.deleteRecursively() } }
         }
+    }
+
+    private fun formatMissing(r: YtDlpResponse?) =
+        r?.errorOutput.orEmpty().contains("Requested format is not available", true)
+
+    /**
+     * Instagram's Share button gives "instagram.com/share/<code>" links, which yt-dlp doesn't
+     * recognise; with a browser user agent Instagram answers them with a login page. A plain
+     * client gets a 302 to the real "/reel/<shortcode>/", so ask for that and use it.
+     * Any failure keeps the original link.
+     */
+    private fun resolveInstagramShare(url: String): String {
+        if (!Regex("""^https?://(www\.)?instagram\.com/share/""", RegexOption.IGNORE_CASE).containsMatchIn(url)) return url
+        return runCatching {
+            val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                instanceFollowRedirects = false
+                connectTimeout = 15000
+                readTimeout = 15000
+                setRequestProperty("User-Agent", "curl/8") // must not look like a browser, see above
+            }
+            try { instagramPostUrl(conn.getHeaderField("Location")) } finally { conn.disconnect() }
+        }.getOrNull() ?: url
+    }
+
+    /** An extraction error from yt-dlp's Instagram extractor (not "no such format"). */
+    internal fun instagramFailed(error: String) =
+        "[Instagram]" in error && !error.contains("Requested format is not available", true)
+
+    /** The canonical post URL in an Instagram redirect [location], or null if it isn't one. */
+    internal fun instagramPostUrl(location: String?): String? = location?.let {
+        Regex("""^https://www\.instagram\.com/(reel|reels|p|tv)/[A-Za-z0-9_-]+/""").find(it)?.value
     }
 
     private val imageExts = listOf(".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp")
@@ -225,6 +307,7 @@ object Downloader {
     }
 
     private fun downloadImage(url: String, outDir: File, onProgress: (Int, String) -> Unit): Outcome {
+        var partial: File? = null
         return try {
             onProgress(-1, "Downloading image…")
             val conn = (URL(url).openConnection() as HttpURLConnection).apply {
@@ -247,10 +330,13 @@ object Downloader {
             var dest = File(outDir, "image_${System.currentTimeMillis()}.$ext")
             var i = 1
             while (dest.exists()) { dest = File(outDir, "image_${System.currentTimeMillis()}_$i.$ext"); i++ }
+            partial = dest
             conn.inputStream.use { input -> dest.outputStream().use { input.copyTo(it) } }
+            partial = null
             conn.disconnect()
             if (dest.length() > 0) Outcome.Ok(dest) else { dest.delete(); Outcome.Err("Image download failed.") }
         } catch (e: Exception) {
+            partial?.delete() // don't leave a half-written image in the gallery
             Outcome.Err("Image download failed: ${e.message}")
         }
     }
@@ -280,24 +366,35 @@ object Downloader {
         }
     }
 
-    /** Turn raw yt-dlp errors into something a person can act on. */
-    private fun humanize(raw: String): String = when {
-        raw.contains("No address associated", true) ||
-            raw.contains("getaddrinfo", true) ||
-            raw.contains("Errno 7", true) ||
-            raw.contains("Temporary failure in name resolution", true) ||
-            raw.contains("Unable to download webpage", true) ->
-            "Network error — check your connection and try again."
-        raw.contains("Requested format is not available", true) ->
-            "Couldn't find a downloadable video at that link."
-        raw.contains("not a bot", true) ||
-            raw.contains("Too Many Requests", true) ||
-            raw.contains("HTTP Error 429", true) ||
-            raw.contains("HTTP Error 403", true) ->
-            "This site is rate-limiting or blocking automated downloads right now. Try again later."
-        raw.contains("empty media response", true) ||
-            (raw.contains("login", true) && raw.contains("instagram", true)) ->
-            "This post needs you to be logged in. Tap “Log in to Instagram”."
-        else -> "Failed:\n${raw.take(300)}"
+    /** Turn raw yt-dlp errors into something a person can act on. [loggedIn]: an Instagram session exists. */
+    internal fun humanize(raw: String, loggedIn: Boolean): String {
+        fun has(vararg needles: String) = needles.any { raw.contains(it, true) }
+        return when {
+            // HTTP status checks come before "Unable to download webpage": yt-dlp prefixes 403/404/429 with it too.
+            has("HTTP Error 404", "Not Found", "Video unavailable", "no longer available", "has been removed", "deleted") ->
+                "This post isn't available. It may have been deleted or made private."
+            has("not a bot", "Too Many Requests", "HTTP Error 429", "HTTP Error 403", "rate-limit") ->
+                "This site is rate-limiting or blocking automated downloads right now. Try again later."
+            has("empty media response") || (has("login", "log in") && has("instagram")) ->
+                if (loggedIn) {
+                    "Your Instagram login has expired. On the home screen, log out of Instagram and log in again."
+                } else {
+                    "This post needs you to be logged in. Tap “Log in to Instagram” on the home screen."
+                }
+            has("Sign in to confirm", "login required", "registered users", "--cookies", "account") ->
+                "This site needs an account to download this video. Mone can only log in to Instagram."
+            has("impersonat") -> "This site blocks Mone's download engine, so this link can't be downloaded."
+            has("private") -> "This post is private."
+            has("Unsupported URL") -> "Mone can't download from this link. Check it's a link to a video or post."
+            has(
+                "No address associated", "getaddrinfo", "Errno 7", "Temporary failure in name resolution",
+                "Network is unreachable", "timed out", "Connection reset", "Unable to download webpage",
+            ) -> "Network error — check your connection and try again."
+            has("Requested format is not available") -> "Couldn't find a downloadable video at that link."
+            raw.isBlank() -> "Download failed. Try again."
+            else -> "Couldn't download this link:\n" +
+                raw.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }.orEmpty()
+                    .removePrefix("ERROR:").trim().take(200)
+        }
     }
 }

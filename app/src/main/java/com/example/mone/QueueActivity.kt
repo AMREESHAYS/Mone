@@ -10,34 +10,40 @@ import android.widget.ImageButton
 import android.widget.ListView
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import com.google.android.material.appbar.MaterialToolbar
+import java.io.File
 
-/** Live list of all downloads: queued, running, done, failed. Cancel per item or all. */
+/** Live list of all downloads: queued, running, done, failed. Cancel or retry per item. */
 class QueueActivity : AppCompatActivity() {
 
     private var items: List<DownloadStore.Task> = emptyList()
     private lateinit var adapter: QueueAdapter
     private lateinit var empty: TextView
-    private lateinit var list: ListView
+    private lateinit var cancelAll: Button
+    private lateinit var clearFinished: Button
     private val listener: () -> Unit = { refresh() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
         setContentView(R.layout.activity_queue)
         findViewById<View>(R.id.queueRoot).applyBarInsets()
+        findViewById<MaterialToolbar>(R.id.toolbar).setNavigationOnClickListener { finish() }
 
-        list = findViewById(R.id.queueList)
+        val list = findViewById<ListView>(R.id.queueList)
         empty = findViewById(R.id.emptyView)
         adapter = QueueAdapter()
         list.adapter = adapter
+        list.setOnItemClickListener { _, _, position, _ ->
+            items[position].path?.let { openFile(File(it)) }
+        }
 
-        findViewById<Button>(R.id.cancelAllButton).setOnClickListener {
-            DownloadService.cancelAll(this)
-        }
-        findViewById<Button>(R.id.clearFinishedButton).setOnClickListener {
-            DownloadStore.clearFinished()
-        }
-        refresh()
+        cancelAll = findViewById(R.id.cancelAllButton)
+        clearFinished = findViewById(R.id.clearFinishedButton)
+        cancelAll.setOnClickListener { DownloadService.cancelAll(this) }
+        clearFinished.setOnClickListener { DownloadStore.clearFinished() }
     }
 
     override fun onStart() {
@@ -54,16 +60,21 @@ class QueueActivity : AppCompatActivity() {
     private fun refresh() {
         items = DownloadStore.snapshot()
         empty.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+        cancelAll.isEnabled = items.any { it.isActive() }
+        clearFinished.isEnabled = items.any { !it.isActive() }
         adapter.notifyDataSetChanged()
     }
 
+    private fun DownloadStore.Task.isActive() =
+        state == DownloadStore.State.QUEUED || state == DownloadStore.State.DOWNLOADING
+
     private fun subtitle(t: DownloadStore.Task): String {
-        val fmt = if (t.format.isNotBlank()) " · ${t.format}" else ""
+        val fmt = " · ${t.format.label}"
         return when (t.state) {
-            DownloadStore.State.QUEUED -> "Queued$fmt"
+            DownloadStore.State.QUEUED -> "Waiting$fmt"
             DownloadStore.State.DOWNLOADING -> (if (t.percent > 0) "Downloading · ${t.percent}%" else "Downloading…") + fmt
-            DownloadStore.State.DONE -> "Saved ✓"
-            DownloadStore.State.FAILED -> "Failed"
+            DownloadStore.State.DONE -> "Saved ✓ · tap to open"
+            DownloadStore.State.FAILED -> t.message.ifBlank { "Failed" }
             DownloadStore.State.CANCELLED -> "Cancelled"
         }
     }
@@ -89,10 +100,22 @@ class QueueActivity : AppCompatActivity() {
                 bar.visibility = View.GONE
             }
 
-            val cancel = view.findViewById<ImageButton>(R.id.queueCancel)
-            val active = t.state == DownloadStore.State.QUEUED || t.state == DownloadStore.State.DOWNLOADING
-            cancel.visibility = if (active) View.VISIBLE else View.GONE
-            cancel.setOnClickListener { DownloadService.cancel(this@QueueActivity, t.id) }
+            val action = view.findViewById<ImageButton>(R.id.queueAction)
+            when {
+                t.isActive() -> {
+                    action.visibility = View.VISIBLE
+                    action.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
+                    action.contentDescription = "Cancel ${t.title}"
+                    action.setOnClickListener { DownloadService.cancel(this@QueueActivity, t.id) }
+                }
+                t.state == DownloadStore.State.FAILED || t.state == DownloadStore.State.CANCELLED -> {
+                    action.visibility = View.VISIBLE
+                    action.setImageResource(android.R.drawable.ic_menu_rotate)
+                    action.contentDescription = "Retry ${t.title}"
+                    action.setOnClickListener { DownloadService.retry(this@QueueActivity, t) }
+                }
+                else -> action.visibility = View.GONE
+            }
             return view
         }
     }

@@ -7,6 +7,8 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ProgressBar
 import android.widget.Toast
+import androidx.activity.addCallback
+import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import java.io.File
 
@@ -21,6 +23,7 @@ class LoginActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge() // status-bar icons that contrast with the page; layout keeps fitsSystemWindows
         setContentView(R.layout.activity_login)
 
         val progress = findViewById<ProgressBar>(R.id.loginProgress)
@@ -60,6 +63,11 @@ class LoginActivity : AppCompatActivity() {
             }
         }
 
+        // Back steps through the login pages first, then leaves.
+        onBackPressedDispatcher.addCallback(this) {
+            if (webView.canGoBack()) webView.goBack() else finish()
+        }
+
         webView.loadUrl("https://www.instagram.com/accounts/login/")
     }
 
@@ -83,7 +91,4 @@ class LoginActivity : AppCompatActivity() {
         }
     }
 
-    override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else super.onBackPressed()
-    }
 }

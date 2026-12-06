@@ -2,10 +2,12 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="horizontal"
+    android:descendantFocusability="blocksDescendants"
     android:gravity="center_vertical"
+    android:minHeight="64dp"
+    android:orientation="horizontal"
     android:paddingVertical="10dp"
-    android:paddingHorizontal="4dp">
+    android:paddingStart="4dp">
 
     <LinearLayout
         android:layout_width="0dp"
@@ -17,33 +19,32 @@
             android:id="@+id/queueTitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:maxLines="1"
             android:ellipsize="end"
-            android:textSize="15sp" />
+            android:maxLines="2"
+            android:textAppearance="?attr/textAppearanceBodyLarge" />
 
         <TextView
             android:id="@+id/queueSubtitle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:textSize="12sp"
-            android:alpha="0.7" />
+            android:alpha="0.75"
+            android:textAppearance="?attr/textAppearanceBodySmall" />
 
         <ProgressBar
             android:id="@+id/queueProgress"
             style="?android:attr/progressBarStyleHorizontal"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:max="100"
             android:layout_marginTop="2dp"
+            android:max="100"
             android:visibility="gone" />
     </LinearLayout>
 
     <ImageButton
-        android:id="@+id/queueCancel"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:id="@+id/queueAction"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
-        android:src="@android:drawable/ic_menu_close_clear_cancel"
-        android:contentDescription="cancel" />
+        android:scaleType="center" />
 
 </LinearLayout>
