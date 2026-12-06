@@ -20,7 +20,7 @@ class ShareActivity : AppCompatActivity() {
 
         val url = extractUrl(intent)
         if (url == null) {
-            Toast.makeText(this, "No link found to download.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.share_no_link, Toast.LENGTH_SHORT).show()
             finish()
             return
         }
@@ -43,18 +43,18 @@ class ShareActivity : AppCompatActivity() {
         val host = runCatching { Uri.parse(url).host?.removePrefix("www.") }.getOrNull() ?: url.take(40)
 
         AlertDialog.Builder(this)
-            .setTitle("Download from $host")
-            .setSingleChoiceItems(formats.map { it.label }.toTypedArray(), formats.indexOf(chosen)) { _, i ->
+            .setTitle(getString(R.string.share_title, host))
+            .setSingleChoiceItems(formats.map { getString(it.label) }.toTypedArray(), formats.indexOf(chosen)) { _, i ->
                 chosen = formats[i]
             }
-            .setNegativeButton("Cancel") { _, _ -> finish() }
-            .setPositiveButton("Download") { _, _ ->
+            .setNegativeButton(R.string.cancel) { _, _ -> finish() }
+            .setPositiveButton(R.string.download) { _, _ ->
                 prefs.edit().putString("last_format", chosen.name).apply()
                 DownloadService.enqueue(this, url, chosen)
                 val where = if (NotificationManagerCompat.from(this).areNotificationsEnabled()) {
-                    "Downloading… progress is in your notifications."
+                    R.string.share_started_notif
                 } else {
-                    "Downloading… open Mone › Downloads in progress to follow it."
+                    R.string.share_started_no_notif
                 }
                 Toast.makeText(applicationContext, where, Toast.LENGTH_LONG).show()
                 finish()

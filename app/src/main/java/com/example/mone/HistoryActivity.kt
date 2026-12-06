@@ -16,14 +16,13 @@ import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.google.android.material.appbar.MaterialToolbar
 import java.io.File
-import java.text.SimpleDateFormat
+import java.text.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /** Past downloads: tap to open, long-press to share, copy the link, download again or remove. */
 class HistoryActivity : AppCompatActivity() {
 
-    private val dateFmt = SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault())
+    private val dateFmt = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT)
     private val entries = mutableListOf<HistoryStore.Entry>()
     private lateinit var adapter: ArrayAdapter<HistoryStore.Entry>
     private lateinit var clear: Button
@@ -51,7 +50,7 @@ class HistoryActivity : AppCompatActivity() {
                     alpha = if (gone) 0.5f else 1f
                 }
                 v.findViewById<TextView>(android.R.id.text2).text =
-                    dateFmt.format(Date(e.time)) + if (gone) "  ·  file deleted" else ""
+                    dateFmt.format(Date(e.time)) + if (gone) getString(R.string.history_file_deleted) else ""
                 return v
             }
         }
@@ -65,10 +64,10 @@ class HistoryActivity : AppCompatActivity() {
 
         clear.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Clear download history?")
-                .setMessage("This removes the list only. Your downloaded files stay in the Mone folder.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Clear") { _, _ ->
+                .setTitle(R.string.clear_history_title)
+                .setMessage(R.string.clear_history_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.clear) { _, _ ->
                     HistoryStore.clear(this)
                     reload()
                 }
@@ -91,7 +90,7 @@ class HistoryActivity : AppCompatActivity() {
     private fun open(e: HistoryStore.Entry) {
         if (e.path != null) return openFile(File(e.path))
         // Entries saved before v1.2 only have a MediaStore uri.
-        val uri = e.uri ?: return Toast.makeText(this, "File not available.", Toast.LENGTH_SHORT).show()
+        val uri = e.uri ?: return Toast.makeText(this, R.string.file_not_available, Toast.LENGTH_SHORT).show()
         try {
             val u = Uri.parse(uri)
             startActivity(
@@ -100,25 +99,25 @@ class HistoryActivity : AppCompatActivity() {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION),
             )
         } catch (ex: Exception) {
-            Toast.makeText(this, "Can't open this file.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.cant_open_file, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun showActions(e: HistoryStore.Entry) {
         val actions = mutableListOf<Pair<String, () -> Unit>>()
-        if (e.path != null) actions += "Share file" to { openFile(File(e.path), Intent.ACTION_SEND) }
+        if (e.path != null) actions += getString(R.string.share_file) to { openFile(File(e.path), Intent.ACTION_SEND) }
         if (e.source != null) {
-            actions += "Copy original link" to {
+            actions += getString(R.string.copy_link) to {
                 (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager)
                     .setPrimaryClip(ClipData.newPlainText("link", e.source))
-                Toast.makeText(this, "Link copied", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.link_copied, Toast.LENGTH_SHORT).show()
             }
-            actions += "Download again" to {
+            actions += getString(R.string.download_again) to {
                 DownloadService.enqueue(this, e.source)
-                Toast.makeText(this, "Added to downloads", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.added_to_downloads, Toast.LENGTH_SHORT).show()
             }
         }
-        actions += "Remove from history" to {
+        actions += getString(R.string.remove_from_history) to {
             HistoryStore.remove(this, e)
             reload()
         }

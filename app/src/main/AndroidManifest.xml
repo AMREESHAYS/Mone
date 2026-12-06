@@ -37,28 +37,28 @@
         <activity
             android:name=".MainActivity"
             android:exported="false"
-            android:label="Download"
+            android:label="@string/download"
             android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".LoginActivity"
             android:exported="false"
-            android:label="Log in to Instagram" />
+            android:label="@string/home_login" />
 
         <activity
             android:name=".HistoryActivity"
             android:exported="false"
-            android:label="Download history" />
+            android:label="@string/title_history" />
 
         <activity
             android:name=".StatusActivity"
             android:exported="false"
-            android:label="WhatsApp status" />
+            android:label="@string/title_status" />
 
         <activity
             android:name=".QueueActivity"
             android:exported="false"
-            android:label="Downloads" />
+            android:label="@string/title_downloads" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

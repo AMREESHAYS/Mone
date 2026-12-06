@@ -76,7 +76,7 @@ class HomeActivity : AppCompatActivity() {
 
     private fun refreshQueueButton() {
         val (active, queued, _) = DownloadStore.counts()
-        queueButton.text = if (active + queued > 0) "Downloads in progress (${active + queued})" else "Downloads in progress"
+        queueButton.text = if (active + queued > 0) getString(R.string.home_queue_n, active + queued) else getString(R.string.home_queue)
     }
 
     /** Android (MIUI especially) can kill the app mid-download; offer to pick those links up again. */
@@ -85,10 +85,10 @@ class HomeActivity : AppCompatActivity() {
         val n = DownloadService.Pending.count(this)
         if (n == 0) return
         AlertDialog.Builder(this)
-            .setTitle("Downloads were interrupted")
-            .setMessage("$n download${if (n > 1) "s" else ""} stopped when Android closed Mone. Start again?")
-            .setNegativeButton("Discard") { _, _ -> DownloadService.Pending.clear(this) }
-            .setPositiveButton("Restart") { _, _ ->
+            .setTitle(R.string.interrupted_title)
+            .setMessage(resources.getQuantityString(R.plurals.interrupted_message, n, n))
+            .setNegativeButton(R.string.discard) { _, _ -> DownloadService.Pending.clear(this) }
+            .setPositiveButton(R.string.restart) { _, _ ->
                 DownloadService.Pending.restartAll(this)
                 startActivity(Intent(this, QueueActivity::class.java))
             }
@@ -97,34 +97,29 @@ class HomeActivity : AppCompatActivity() {
 
     private fun refreshLoginButton() {
         loginButton.text =
-            if (Downloader.cookiesFile(this).exists()) "Instagram: logged in ✓  ·  Log out"
-            else "Log in to Instagram"
+            getString(if (Downloader.cookiesFile(this).exists()) R.string.home_logged_in else R.string.home_login)
     }
 
     private fun onLoginButtonClicked() {
         if (Downloader.cookiesFile(this).exists()) {
             AlertDialog.Builder(this)
-                .setTitle("Log out of Instagram?")
-                .setMessage("Reels that need a login will stop downloading until you log in again.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Log out") { _, _ ->
+                .setTitle(R.string.logout_title)
+                .setMessage(R.string.logout_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.logout) { _, _ ->
                     Downloader.cookiesFile(this).delete()
                     CookieManager.getInstance().removeAllCookies(null)
                     CookieManager.getInstance().flush()
-                    Toast.makeText(this, "Logged out", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.logged_out, Toast.LENGTH_SHORT).show()
                     refreshLoginButton()
                 }
                 .show()
         } else {
             AlertDialog.Builder(this)
-                .setTitle("Why log in?")
-                .setMessage(
-                    "Instagram only lets logged-in users download reels.\n\n" +
-                        "Sign in with your account so Mone can save them for you. " +
-                        "Your login stays on your phone — it's never shared.",
-                )
-                .setNegativeButton("Not now", null)
-                .setPositiveButton("Continue") { _, _ ->
+                .setTitle(R.string.why_login_title)
+                .setMessage(R.string.why_login_message)
+                .setNegativeButton(R.string.not_now, null)
+                .setPositiveButton(R.string.continue_) { _, _ ->
                     startActivity(Intent(this, LoginActivity::class.java))
                 }
                 .show()
@@ -150,18 +145,18 @@ class HomeActivity : AppCompatActivity() {
             return
         }
         AlertDialog.Builder(this)
-            .setTitle("Allow file access")
-            .setMessage("Mone saves videos into a \"Mone\" folder on your storage. Please turn on \"All files access\" on the next screen.")
+            .setTitle(R.string.allow_file_access)
+            .setMessage(R.string.storage_rationale)
             .setCancelable(false)
-            .setNegativeButton("Later") { _, _ -> ensureNotificationPermission() }
-            .setPositiveButton("Open settings") { _, _ -> openAllFilesAccess() }
+            .setNegativeButton(R.string.later) { _, _ -> ensureNotificationPermission() }
+            .setPositiveButton(R.string.open_settings) { _, _ -> openAllFilesAccess() }
             .show()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == REQ_STORAGE && !Downloader.hasStorageAccess(this)) {
-            Toast.makeText(this, "Mone needs storage access to save downloads.", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, R.string.storage_denied, Toast.LENGTH_LONG).show()
         }
     }
 

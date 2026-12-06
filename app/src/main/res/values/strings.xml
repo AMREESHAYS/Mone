@@ -1,3 +1,175 @@
 <resources>
-    <string name="app_name">Mone</string>
+    <string name="app_name" translatable="false">Mone</string>
+    <string name="retry">Retry</string>
+
+    <!-- Screens and labels -->
+    <string name="back">Back</string>
+    <string name="history_subtitle">Tap to open · long-press for more</string>
+    <string name="status_subtitle">Statuses you\'ve viewed in WhatsApp</string>
+    <string name="title_history">Download history</string>
+    <string name="history_empty">No downloads yet.</string>
+    <string name="clear_history">Clear history</string>
+    <string name="home_download">Download video</string>
+    <string name="home_status">WhatsApp status saver</string>
+    <string name="download">Download</string>
+    <string name="url_hint">Video or post link</string>
+    <string name="url_helper">Several links? Put one per line to queue them all.</string>
+    <string name="paste_link">Paste link</string>
+    <string name="quality">Quality</string>
+    <string name="trim_switch">Only save part of it (trim)</string>
+    <string name="trim_start">Start (m:ss)</string>
+    <string name="trim_end">End (m:ss)</string>
+    <string name="trim_help">Leave either empty for the start or end of the video. The cut snaps to the nearest keyframe, so it can begin a second or two early.</string>
+    <string name="cancel">Cancel</string>
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="title_downloads">Downloads</string>
+    <string name="queue_empty">Nothing downloading.\n\nShare a link to Mone from any app, or paste one on the Download screen.</string>
+    <string name="cancel_all">Cancel all</string>
+    <string name="clear_finished">Clear finished</string>
+    <string name="title_status">WhatsApp status</string>
+    <string name="save_all">Save all to gallery</string>
+
+    <!-- Home -->
+    <string name="home_queue">Downloads in progress</string>
+    <string name="home_queue_n">Downloads in progress (%1$d)</string>
+    <string name="home_login">Log in to Instagram</string>
+    <string name="home_logged_in">Instagram: logged in ✓  ·  Log out</string>
+    <string name="interrupted_title">Downloads were interrupted</string>
+    <plurals name="interrupted_message">
+        <item quantity="one">%1$d download stopped when Android closed Mone. Start again?</item>
+        <item quantity="other">%1$d downloads stopped when Android closed Mone. Start again?</item>
+    </plurals>
+    <string name="discard">Discard</string>
+    <string name="restart">Restart</string>
+    <string name="logout_title">Log out of Instagram?</string>
+    <string name="logout_message">Reels that need a login will stop downloading until you log in again.</string>
+    <string name="logout">Log out</string>
+    <string name="logged_out">Logged out</string>
+    <string name="logged_in">Logged in ✓</string>
+    <string name="why_login_title">Why log in?</string>
+    <string name="why_login_message">Some Instagram reels can only be downloaded by logged-in users.\n\nSign in with your account so Mone can save them for you. Your login stays on your phone — it\'s never shared.</string>
+    <string name="not_now">Not now</string>
+    <string name="continue_">Continue</string>
+    <string name="allow_file_access">Allow file access</string>
+    <string name="storage_rationale">Mone saves videos into a “Mone” folder on your storage. Please turn on “All files access” on the next screen.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="storage_denied">Mone needs storage access to save downloads.</string>
+
+    <!-- History -->
+    <string name="history_file_deleted">"  ·  file deleted"</string>
+    <string name="clear_history_title">Clear download history?</string>
+    <string name="clear_history_message">This removes the list only. Your downloaded files stay in the Mone folder.</string>
+    <string name="clear">Clear</string>
+    <string name="file_not_available">File not available.</string>
+    <string name="cant_open_file">Can\'t open this file.</string>
+    <string name="share_file">Share file</string>
+    <string name="copy_link">Copy original link</string>
+    <string name="link_copied">Link copied</string>
+    <string name="download_again">Download again</string>
+    <string name="added_to_downloads">Added to downloads</string>
+    <string name="remove_from_history">Remove from history</string>
+
+    <!-- WhatsApp statuses -->
+    <string name="status_empty">No statuses found.\n\nOpen WhatsApp, view a few statuses, then come back.</string>
+    <string name="status_need_access">Mone needs file access to see the statuses WhatsApp has stored on your phone.</string>
+    <string name="status_none_to_save">No statuses to save.</string>
+    <plurals name="status_saving">
+        <item quantity="one">Saving %1$d status…</item>
+        <item quantity="other">Saving %1$d statuses…</item>
+    </plurals>
+    <string name="status_saved_n">Saved %1$d ✓</string>
+    <string name="status_already_n">%1$d already saved</string>
+    <string name="status_failed_n">%1$d failed</string>
+    <string name="status_save_all_result">%1$s (Mone/Statuses)</string>
+    <string name="status_saved">Saved ✓  (Mone/Statuses)</string>
+    <string name="status_already">Already saved ✓</string>
+    <string name="status_already_desc">Already saved</string>
+    <string name="status_save_failed">Couldn\'t save this status.</string>
+    <string name="status_item_video">Status %1$d, video. Tap to view.</string>
+    <string name="status_item_photo">Status %1$d, photo. Tap to view.</string>
+    <string name="status_save_item">Save status %1$d</string>
+
+    <!-- Share dialog -->
+    <string name="share_no_link">No link found to download.</string>
+    <string name="share_title">Download from %1$s</string>
+    <string name="share_started_notif">Downloading… progress is in your notifications.</string>
+    <string name="share_started_no_notif">Downloading… open Mone › Downloads in progress to follow it.</string>
+
+    <!-- Download screen -->
+    <string name="clipboard_empty">Clipboard is empty. Copy a link first.</string>
+    <string name="link_missing">Paste a link first.</string>
+    <string name="link_invalid">That doesn\'t look like a link (it should start with https://).</string>
+    <string name="trim_invalid">Check the trim times (e.g. 0:30 to 1:15; end after start).</string>
+    <string name="starting">Starting…</string>
+    <string name="added_to_queue">Added %1$d to the queue</string>
+
+    <!-- Queue -->
+    <string name="queue_waiting">Waiting</string>
+    <string name="queue_downloading_pct">Downloading · %1$d%%</string>
+    <string name="queue_saved">Saved ✓ · tap to open</string>
+    <string name="queue_failed">Failed</string>
+    <string name="cancel_item">Cancel %1$s</string>
+    <string name="retry_item">Retry %1$s</string>
+
+    <!-- Download results and notifications -->
+    <string name="cancelled">Cancelled</string>
+    <string name="saved_file">Saved ✓  %1$s</string>
+    <string name="channel_progress">Download progress</string>
+    <string name="channel_results">Finished downloads</string>
+    <string name="notif_queued">%1$d queued</string>
+    <string name="notif_working">Working…</string>
+    <string name="notif_downloading">Downloading…</string>
+    <string name="notif_downloading_n">Downloading %1$d items</string>
+    <string name="notif_done">%1$d done</string>
+    <string name="notif_saved">Saved to Mone ✓</string>
+    <string name="notif_failed">Download failed</string>
+
+    <!-- Opening files -->
+    <string name="file_missing">This file was moved or deleted.</string>
+    <string name="open_with">Open with</string>
+    <string name="no_app_for_file">No app can open this file.</string>
+
+    <!-- Quality choices -->
+    <string name="format_best">Best quality</string>
+    <string name="format_1080">1080p</string>
+    <string name="format_720">720p</string>
+    <string name="format_audio">Audio only (M4A)</string>
+
+    <!-- Download progress -->
+    <string name="progress_audio">Fetching audio…</string>
+    <string name="progress_video">Fetching video…</string>
+    <string name="progress_merging">Merging video + audio…</string>
+    <string name="progress_trimming">Trimming clip…</string>
+    <string name="progress_converting">Converting audio…</string>
+    <string name="progress_image">Downloading image…</string>
+    <string name="note_trim_failed">Couldn\'t trim it, so the full video was saved.</string>
+
+    <!-- Download errors -->
+    <string name="err_need_all_files">Grant “All files access” to Mone first, then try again.</string>
+    <string name="err_need_storage">Open Mone and allow storage access first, then try again.</string>
+    <string name="err_unavailable">This post isn\'t available. It may have been deleted or made private.</string>
+    <string name="err_rate_limited">This site is rate-limiting or blocking automated downloads right now. Try again later.</string>
+    <string name="err_instagram_expired">Your Instagram login has expired. On the home screen, log out of Instagram and log in again.</string>
+    <string name="err_instagram_login">This post needs you to be logged in. Tap “Log in to Instagram” on the home screen.</string>
+    <string name="err_needs_account">This site needs an account to download this video. Mone can only log in to Instagram.</string>
+    <string name="err_blocked">This site blocks Mone\'s download engine, so this link can\'t be downloaded.</string>
+    <string name="err_private">This post is private.</string>
+    <string name="err_unsupported">Mone can\'t download from this link. Check it\'s a link to a video or post.</string>
+    <string name="err_network">Network error — check your connection and try again.</string>
+    <string name="err_no_video">Couldn\'t find a downloadable video at that link.</string>
+    <string name="err_generic">Download failed. Try again.</string>
+    <string name="err_with_detail">Couldn\'t download this link:\n%1$s</string>
+    <string name="err_unexpected">Something went wrong: %1$s</string>
+    <string name="err_image">Image download failed.</string>
+    <string name="err_image_http">Image download failed (HTTP %1$d).</string>
+    <string name="err_image_detail">Image download failed: %1$s</string>
+
+    <!-- Updater -->
+    <string name="update_title">Update available</string>
+    <string name="update_message">Mone %1$s is available. Download and install it now?</string>
+    <string name="later">Later</string>
+    <string name="update_downloading">Downloading Mone %1$s…</string>
+    <string name="update_failed">Update download failed. Try again later.</string>
+
 </resources>

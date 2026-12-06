@@ -75,7 +75,7 @@ class DownloadService : Service() {
         val id = task.id
         if (cancelled.get()) {
             DownloadStore.setState(id, DownloadStore.State.CANCELLED)
-            DownloadBus.emit(DownloadBus.Update(id, 0, "", DownloadBus.Phase.CANCELLED, "Cancelled"))
+            DownloadBus.emit(DownloadBus.Update(id, 0, "", DownloadBus.Phase.CANCELLED, getString(R.string.cancelled)))
             done(id)
             return
         }
@@ -95,7 +95,7 @@ class DownloadService : Service() {
 
         when (outcome) {
             is Outcome.Ok -> {
-                val saved = "Saved ✓  ${outcome.file.name}" + if (outcome.note.isNotBlank()) "\n${outcome.note}" else ""
+                val saved = getString(R.string.saved_file, outcome.file.name) + if (outcome.note.isNotBlank()) "\n${outcome.note}" else ""
                 DownloadStore.setTitle(id, outcome.file.name)
                 DownloadStore.setPath(id, outcome.file.absolutePath)
                 DownloadStore.setMessage(id, saved)
@@ -119,7 +119,7 @@ class DownloadService : Service() {
             }
             Outcome.Cancelled -> {
                 DownloadStore.setState(id, DownloadStore.State.CANCELLED)
-                DownloadBus.emit(DownloadBus.Update(id, 0, "", DownloadBus.Phase.CANCELLED, "Cancelled"))
+                DownloadBus.emit(DownloadBus.Update(id, 0, "", DownloadBus.Phase.CANCELLED, getString(R.string.cancelled)))
             }
         }
         done(id)

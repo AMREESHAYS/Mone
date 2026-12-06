@@ -10,10 +10,10 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="Back"
+        app:navigationContentDescription="@string/back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:subtitle="Tap to open · long-press for more"
-        app:title="Download history" />
+        app:subtitle="@string/history_subtitle"
+        app:title="@string/title_history" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -32,7 +32,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:padding="24dp"
-            android:text="No downloads yet."
+            android:text="@string/history_empty"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -42,6 +42,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
-        android:text="Clear history" />
+        android:text="@string/clear_history" />
 
 </LinearLayout>

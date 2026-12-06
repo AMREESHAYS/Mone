@@ -40,8 +40,8 @@ object Notifications {
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val nm = context.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Download progress", NotificationManager.IMPORTANCE_LOW))
-            nm.createNotificationChannel(NotificationChannel(RESULTS, "Finished downloads", NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.channel_progress), NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(RESULTS, context.getString(R.string.channel_results), NotificationManager.IMPORTANCE_DEFAULT))
         }
     }
 
@@ -52,8 +52,8 @@ object Notifications {
         val pct = current?.percent ?: 0
         val text = when {
             current != null -> "${current.title}  ·  $pct%"
-            queued > 0 -> "$queued queued"
-            else -> "Working…"
+            queued > 0 -> context.getString(R.string.notif_queued, queued)
+            else -> context.getString(R.string.notif_working)
         }
         val cancelAll = PendingIntent.getService(
             context, 0,
@@ -63,13 +63,16 @@ object Notifications {
         return NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_mone)
             .setLargeIcon(appIcon(context))
-            .setContentTitle(if (queued + active > 1) "Downloading ${active + queued} items" else "Downloading…")
+            .setContentTitle(
+                if (queued + active > 1) context.getString(R.string.notif_downloading_n, active + queued)
+                else context.getString(R.string.notif_downloading),
+            )
             .setContentText(text)
-            .setSubText(if (done > 0) "$done done" else null)
+            .setSubText(if (done > 0) context.getString(R.string.notif_done, done) else null)
             .setProgress(100, pct.coerceIn(0, 100), current == null || pct <= 0)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
-            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Cancel all", cancelAll)
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, context.getString(R.string.cancel_all), cancelAll)
             .setContentIntent(openQueue(context))
             .build()
     }
@@ -84,7 +87,7 @@ object Notifications {
         val n = NotificationCompat.Builder(context, RESULTS)
             .setSmallIcon(R.drawable.ic_stat_mone)
             .setLargeIcon(appIcon(context))
-            .setContentTitle("Saved to Mone ✓")
+            .setContentTitle(context.getString(R.string.notif_saved))
             .setContentText(title)
             .setAutoCancel(true)
             .setContentIntent(
@@ -109,11 +112,11 @@ object Notifications {
         val n = NotificationCompat.Builder(context, RESULTS)
             .setSmallIcon(R.drawable.ic_stat_mone)
             .setLargeIcon(appIcon(context))
-            .setContentTitle("Download failed")
+            .setContentTitle(context.getString(R.string.notif_failed))
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setContentIntent(openQueue(context))
-            .addAction(android.R.drawable.ic_menu_rotate, "Retry", retry)
+            .addAction(android.R.drawable.ic_menu_rotate, context.getString(R.string.retry), retry)
             .setAutoCancel(true)
             .build()
         notify(context, task.id, n)

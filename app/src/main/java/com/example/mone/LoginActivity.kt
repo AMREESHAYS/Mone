@@ -56,7 +56,7 @@ class LoginActivity : AppCompatActivity() {
                 // sessionid only appears after a successful login.
                 if (cookies.contains("sessionid=") && saveCookies(cookies)) {
                     CookieManager.getInstance().flush()
-                    Toast.makeText(this@LoginActivity, "Logged in ✓", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this@LoginActivity, R.string.logged_in, Toast.LENGTH_SHORT).show()
                     setResult(RESULT_OK)
                     finish()
                 }

@@ -33,14 +33,14 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:layout_marginBottom="28dp"
-                android:text="Mone"
+                android:text="@string/app_name"
                 android:textAppearance="?attr/textAppearanceHeadlineMedium" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/downloadButton"
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
-                android:text="Download video" />
+                android:text="@string/home_download" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/statusButton"
@@ -48,7 +48,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="WhatsApp status saver" />
+                android:text="@string/home_status" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/queueButton"
@@ -56,7 +56,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Downloads in progress" />
+                android:text="@string/home_queue" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/historyButton"
@@ -64,7 +64,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Download history" />
+                android:text="@string/title_history" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/loginButton"
@@ -72,7 +72,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="24dp"
-                android:text="Log in to Instagram" />
+                android:text="@string/home_login" />
 
         </LinearLayout>
     </ScrollView>

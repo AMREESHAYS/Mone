@@ -71,9 +71,9 @@ class StatusActivity : AppCompatActivity() {
         saveAll.isEnabled = !isEmpty
         grant.visibility = if (access) View.GONE else View.VISIBLE
         emptyText.text = if (access) {
-            "No statuses found.\n\nOpen WhatsApp, view a few statuses, then come back."
+            getString(R.string.status_empty)
         } else {
-            "Mone needs file access to see the statuses WhatsApp has stored on your phone."
+            getString(R.string.status_need_access)
         }
     }
 
@@ -97,10 +97,10 @@ class StatusActivity : AppCompatActivity() {
     /** Save every viewed status at once, organized into date sub-folders. */
     private fun saveAll() {
         if (items.isEmpty()) {
-            Toast.makeText(this, "No statuses to save.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.status_none_to_save, Toast.LENGTH_SHORT).show()
             return
         }
-        Toast.makeText(this, "Saving ${items.size} statuses…", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, resources.getQuantityString(R.plurals.status_saving, items.size, items.size), Toast.LENGTH_SHORT).show()
         val toSave = items.toList()
         thread {
             val results = toSave.map { copyStatus(it) }
@@ -109,11 +109,11 @@ class StatusActivity : AppCompatActivity() {
             val failed = results.count { it == null }
             runOnUiThread {
                 val parts = listOfNotNull(
-                    "Saved $saved ✓",
-                    if (already > 0) "$already already saved" else null,
-                    if (failed > 0) "$failed failed" else null,
+                    getString(R.string.status_saved_n, saved),
+                    if (already > 0) getString(R.string.status_already_n, already) else null,
+                    if (failed > 0) getString(R.string.status_failed_n, failed) else null,
                 )
-                Toast.makeText(this, parts.joinToString(", ") + " (Mone/Statuses)", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.status_save_all_result, parts.joinToString(", ")), Toast.LENGTH_LONG).show()
                 adapter.notifyDataSetChanged()
             }
         }
@@ -148,9 +148,9 @@ class StatusActivity : AppCompatActivity() {
                 Toast.makeText(
                     this,
                     when (result) {
-                        true -> "Saved ✓  (Mone/Statuses)"
-                        false -> "Already saved ✓"
-                        null -> "Couldn't save this status."
+                        true -> getString(R.string.status_saved)
+                        false -> getString(R.string.status_already)
+                        null -> getString(R.string.status_save_failed)
                     },
                     Toast.LENGTH_SHORT,
                 ).show()
@@ -173,14 +173,14 @@ class StatusActivity : AppCompatActivity() {
             view.findViewById<ImageView>(R.id.playBadge).visibility = if (video) View.VISIBLE else View.GONE
 
             ThumbLoader.load(file, thumb)
-            thumb.contentDescription = "Status ${position + 1}, ${if (video) "video" else "photo"}. Tap to view."
+            thumb.contentDescription = getString(if (video) R.string.status_item_video else R.string.status_item_photo, position + 1)
             thumb.setOnClickListener { openFile(file) }
 
             val saved = isSaved(file)
             view.findViewById<ImageButton>(R.id.saveBadge).apply {
                 setImageResource(if (saved) R.drawable.ic_saved else android.R.drawable.stat_sys_download)
-                contentDescription = if (saved) "Already saved" else "Save status ${position + 1}"
-                setOnClickListener { if (saved) Toast.makeText(context, "Already saved ✓", Toast.LENGTH_SHORT).show() else save(file) }
+                contentDescription = if (saved) getString(R.string.status_already_desc) else getString(R.string.status_save_item, position + 1)
+                setOnClickListener { if (saved) Toast.makeText(context, R.string.status_already, Toast.LENGTH_SHORT).show() else save(file) }
             }
             return view
         }

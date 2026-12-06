@@ -10,9 +10,9 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="Back"
+        app:navigationContentDescription="@string/back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="Download" />
+        app:title="@string/download" />
 
     <ScrollView
         android:layout_width="match_parent"
@@ -32,8 +32,8 @@
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="Video or post link"
-                app:helperText="Several links? Put one per line to queue them all.">
+                android:hint="@string/url_hint"
+                app:helperText="@string/url_helper">
 
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/urlInput"
@@ -49,14 +49,14 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="end"
-                android:text="Paste link" />
+                android:text="@string/paste_link" />
 
             <com.google.android.material.textfield.TextInputLayout
                 style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:hint="Quality">
+                android:hint="@string/quality">
 
                 <AutoCompleteTextView
                     android:id="@+id/formatPicker"
@@ -71,7 +71,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:minHeight="48dp"
-                android:text="Only save part of it (trim)" />
+                android:text="@string/trim_switch" />
 
             <LinearLayout
                 android:id="@+id/trimRow"
@@ -91,7 +91,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="8dp"
                         android:layout_weight="1"
-                        android:hint="Start (m:ss)">
+                        android:hint="@string/trim_start">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/trimStart"
@@ -105,7 +105,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:hint="End (m:ss)">
+                        android:hint="@string/trim_end">
 
                         <com.google.android.material.textfield.TextInputEditText
                             android:id="@+id/trimEnd"
@@ -120,7 +120,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
                     android:alpha="0.7"
-                    android:text="Leave either empty for the start or end of the video. The cut snaps to the nearest keyframe, so it can begin a second or two early."
+                    android:text="@string/trim_help"
                     android:textAppearance="?attr/textAppearanceBodySmall" />
             </LinearLayout>
 
@@ -129,7 +129,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="56dp"
                 android:layout_marginTop="20dp"
-                android:text="Download" />
+                android:text="@string/download" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cancelButton"
@@ -137,7 +137,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Cancel"
+                android:text="@string/cancel"
                 android:visibility="gone" />
 
             <ProgressBar
@@ -173,7 +173,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
-                    android:text="Open" />
+                    android:text="@string/open" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/shareButton"
@@ -181,7 +181,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Share" />
+                    android:text="@string/share" />
             </LinearLayout>
         </LinearLayout>
     </ScrollView>

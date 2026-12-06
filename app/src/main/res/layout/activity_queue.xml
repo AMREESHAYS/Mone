@@ -10,9 +10,9 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="Back"
+        app:navigationContentDescription="@string/back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:title="Downloads" />
+        app:title="@string/title_downloads" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -33,7 +33,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:padding="24dp"
-            android:text="Nothing downloading.\n\nShare a link to Mone from any app, or paste one on the Download screen."
+            android:text="@string/queue_empty"
             android:visibility="gone" />
     </FrameLayout>
 
@@ -50,7 +50,7 @@
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:text="Cancel all" />
+            android:text="@string/cancel_all" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/clearFinishedButton"
@@ -58,7 +58,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Clear finished" />
+            android:text="@string/clear_finished" />
     </LinearLayout>
 
 </LinearLayout>

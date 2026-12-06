@@ -3,6 +3,7 @@ package com.example.mone
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.widget.ProgressBar
@@ -25,7 +26,7 @@ object AppUpdater {
     private const val KEY_LAST = "app_last_check"
     private const val ONE_DAY_MS = 24 * 60 * 60 * 1000L
     private const val API = "https://api.github.com/repos/AMREESHAYS/Mone/releases/latest"
-    private val main = Handler(Looper.getMainLooper())
+    private val main by lazy { Handler(Looper.getMainLooper()) } // lazy: lets JVM unit tests load this object
 
     /** Check at most once per day; prompt if a newer release exists. */
     fun maybeCheck(activity: Activity) {
@@ -53,18 +54,26 @@ object AppUpdater {
         if (conn.responseCode !in 200..299) return null
         val json = JSONObject(conn.inputStream.bufferedReader().use { it.readText() })
         val tag = json.getString("tag_name")
-        var apk: String? = null
-        val assets = json.optJSONArray("assets")
-        if (assets != null) {
-            for (i in 0 until assets.length()) {
-                val a = assets.getJSONObject(i)
-                if (a.getString("name").endsWith(".apk", true)) {
-                    apk = a.getString("browser_download_url"); break
-                }
-            }
-        }
-        return tag to apk
+        val assets = json.optJSONArray("assets") ?: return tag to null
+        val list = (0 until assets.length()).map { assets.getJSONObject(it) }
+        val pick = pickApk(list.map { it.getString("name") }, Build.SUPPORTED_ABIS.toList())
+        return tag to pick?.let { list[it].getString("browser_download_url") }
     }
+
+    /**
+     * Index of the APK for this device in a release's asset [names]: "Mone-vX-<abi>.apk" for the
+     * first of the device's [abis] that has one, else the universal APK, else an APK without an
+     * ABI in its name (releases before 1.2.1 had a single APK). Never an APK for another ABI.
+     */
+    internal fun pickApk(names: List<String>, abis: List<String>): Int? {
+        val apks = names.withIndex().filter { it.value.endsWith(".apk", true) }
+        fun forAbi(name: String, abi: String) = name.contains("-$abi.", true) || name.contains("-$abi-", true)
+        return (abis.firstNotNullOfOrNull { abi -> apks.firstOrNull { forAbi(it.value, abi) } }
+            ?: apks.firstOrNull { it.value.contains("universal", true) }
+            ?: apks.firstOrNull { a -> KNOWN_ABIS.none { forAbi(a.value, it) } })?.index
+    }
+
+    private val KNOWN_ABIS = listOf("arm64-v8a", "armeabi-v7a", "armeabi", "x86_64", "x86")
 
     private fun currentVersion(context: Context): String =
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
@@ -85,10 +94,10 @@ object AppUpdater {
 
     private fun prompt(activity: Activity, tag: String, apkUrl: String) {
         AlertDialog.Builder(activity)
-            .setTitle("Update available")
-            .setMessage("Mone $tag is available. Download and install it now?")
-            .setNegativeButton("Later", null)
-            .setPositiveButton("Download") { _, _ -> downloadAndInstall(activity, tag, apkUrl) }
+            .setTitle(R.string.update_title)
+            .setMessage(activity.getString(R.string.update_message, tag))
+            .setNegativeButton(R.string.later, null)
+            .setPositiveButton(R.string.download) { _, _ -> downloadAndInstall(activity, tag, apkUrl) }
             .show()
     }
 
@@ -100,10 +109,10 @@ object AppUpdater {
         }
         val cancelled = AtomicBoolean(false)
         val dialog = AlertDialog.Builder(activity)
-            .setTitle("Downloading Mone $tag…")
+            .setTitle(activity.getString(R.string.update_downloading, tag))
             .setView(bar)
             .setCancelable(false)
-            .setNegativeButton("Cancel") { _, _ -> cancelled.set(true) }
+            .setNegativeButton(R.string.cancel) { _, _ -> cancelled.set(true) }
             .show()
         val app = activity.applicationContext
         thread {
@@ -151,7 +160,7 @@ object AppUpdater {
             } catch (e: Exception) {
                 main.post {
                     if (dialog.isShowing) runCatching { dialog.dismiss() }
-                    Toast.makeText(app, "Update download failed. Try again later.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(app, R.string.update_failed, Toast.LENGTH_LONG).show()
                 }
             }
         }

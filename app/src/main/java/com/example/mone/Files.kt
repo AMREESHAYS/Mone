@@ -25,12 +25,12 @@ fun Context.fileIntent(file: File, action: String = Intent.ACTION_VIEW): Intent 
 /** Opens (or shares) [file] with another app, explaining when it can't. */
 fun Context.openFile(file: File, action: String = Intent.ACTION_VIEW) {
     if (!file.exists()) {
-        Toast.makeText(this, "This file was moved or deleted.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.file_missing, Toast.LENGTH_SHORT).show()
         return
     }
     try {
-        startActivity(Intent.createChooser(fileIntent(file, action), if (action == Intent.ACTION_SEND) "Share" else "Open with"))
+        startActivity(Intent.createChooser(fileIntent(file, action), getString(if (action == Intent.ACTION_SEND) R.string.share else R.string.open_with)))
     } catch (e: Exception) {
-        Toast.makeText(this, "No app can open this file.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.no_app_for_file, Toast.LENGTH_SHORT).show()
     }
 }

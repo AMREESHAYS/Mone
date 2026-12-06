@@ -21,10 +21,21 @@ android {
         applicationId = "com.example.mone"
         minSdk = 24
         targetSdk = 36
-        versionCode = 12
-        versionName = "1.2.0"
+        versionCode = 13
+        versionName = "1.2.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    // A phone APK without the emulator-only x86_64 libraries, plus a universal one. No x86_64-only
+    // APK: ffmpeg-kit has no x86_64 build, so merge/trim/convert would not work in it.
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a")
+            isUniversalApk = true
+        }
     }
 
     signingConfigs {

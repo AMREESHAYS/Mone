@@ -52,12 +52,12 @@ class MainActivity : AppCompatActivity() {
         resultPath = savedInstanceState?.getString(KEY_RESULT)
 
         val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val labels = DownloadFormat.entries.map { it.label }
+        val labels = DownloadFormat.entries.map { getString(it.label) }
         val formatPicker = findViewById<AutoCompleteTextView>(R.id.formatPicker)
         formatPicker.setAdapter(NoFilterAdapter(this, labels))
         if (formatPicker.text.isNullOrEmpty()) {
             val last = runCatching { DownloadFormat.valueOf(prefs.getString(KEY_FORMAT, "")!!) }.getOrDefault(DownloadFormat.BEST)
-            formatPicker.setText(last.label, false)
+            formatPicker.setText(getString(last.label), false)
         }
 
         val trimCheck = findViewById<MaterialSwitch>(R.id.trimCheck)
@@ -72,7 +72,7 @@ class MainActivity : AppCompatActivity() {
             val clip = (getSystemService(CLIPBOARD_SERVICE) as ClipboardManager).primaryClip
             val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(this)?.toString().orEmpty().trim()
             if (text.isEmpty()) {
-                Toast.makeText(this, "Clipboard is empty. Copy a link first.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, R.string.clipboard_empty, Toast.LENGTH_SHORT).show()
             } else {
                 urlInput.setText(text)
                 urlInput.setSelection(urlInput.text.length)
@@ -84,11 +84,11 @@ class MainActivity : AppCompatActivity() {
             val text = urlInput.text.toString().trim()
             val urls = Regex("""https?://\S+""").findAll(text).map { it.value.trimEnd(')', ']', '.', ',', '"', '\'') }.toList()
             if (urls.isEmpty()) {
-                urlLayout.error = if (text.isEmpty()) "Paste a link first." else "That doesn't look like a link (it should start with https://)."
+                urlLayout.error = getString(if (text.isEmpty()) R.string.link_missing else R.string.link_invalid)
                 return@setOnClickListener
             }
             urlLayout.error = null
-            val format = DownloadFormat.entries.firstOrNull { it.label == formatPicker.text.toString() } ?: DownloadFormat.BEST
+            val format = DownloadFormat.entries.firstOrNull { getString(it.label) == formatPicker.text.toString() } ?: DownloadFormat.BEST
             prefs.edit().putString(KEY_FORMAT, format.name).apply()
             val tStart = if (trimCheck.isChecked) parseTime(trimStart.text.toString()) else -1
             val tEnd = if (trimCheck.isChecked) parseTime(trimEnd.text.toString()) else -1
@@ -98,19 +98,19 @@ class MainActivity : AppCompatActivity() {
                         (tEnd >= 0 && tEnd <= maxOf(tStart, 0))
                     )
             ) {
-                statusText.text = "Check the trim times (e.g. 0:30 to 1:15; end after start)."
+                statusText.setText(R.string.trim_invalid)
                 return@setOnClickListener
             }
 
             if (urls.size == 1) {
                 activeJobId = DownloadService.enqueue(this, urls[0], format, tStart, tEnd)
                 resultPath = null
-                statusText.text = "Starting…"
+                statusText.setText(R.string.starting)
                 showBusy(0)
             } else {
                 urls.forEach { DownloadService.enqueue(this, it, format, tStart, tEnd) }
                 urlInput.text.clear()
-                Toast.makeText(this, "Added ${urls.size} to the queue", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.added_to_queue, urls.size), Toast.LENGTH_SHORT).show()
                 startActivity(Intent(this, QueueActivity::class.java))
             }
         }
@@ -152,7 +152,7 @@ class MainActivity : AppCompatActivity() {
                 resetIdle()
             }
             DownloadStore.State.QUEUED, DownloadStore.State.DOWNLOADING -> showBusy(t.percent)
-            DownloadStore.State.CANCELLED -> showResult("Cancelled")
+            DownloadStore.State.CANCELLED -> showResult(getString(R.string.cancelled))
             DownloadStore.State.DONE -> showResult(t.message, t.path)
             DownloadStore.State.FAILED -> showResult(t.message)
         }

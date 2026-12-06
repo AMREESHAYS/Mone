@@ -69,13 +69,14 @@ class QueueActivity : AppCompatActivity() {
         state == DownloadStore.State.QUEUED || state == DownloadStore.State.DOWNLOADING
 
     private fun subtitle(t: DownloadStore.Task): String {
-        val fmt = " · ${t.format.label}"
+        val fmt = " · ${getString(t.format.label)}"
         return when (t.state) {
-            DownloadStore.State.QUEUED -> "Waiting$fmt"
-            DownloadStore.State.DOWNLOADING -> (if (t.percent > 0) "Downloading · ${t.percent}%" else "Downloading…") + fmt
-            DownloadStore.State.DONE -> "Saved ✓ · tap to open"
-            DownloadStore.State.FAILED -> t.message.ifBlank { "Failed" }
-            DownloadStore.State.CANCELLED -> "Cancelled"
+            DownloadStore.State.QUEUED -> getString(R.string.queue_waiting) + fmt
+            DownloadStore.State.DOWNLOADING ->
+                (if (t.percent > 0) getString(R.string.queue_downloading_pct, t.percent) else getString(R.string.notif_downloading)) + fmt
+            DownloadStore.State.DONE -> getString(R.string.queue_saved)
+            DownloadStore.State.FAILED -> t.message.ifBlank { getString(R.string.queue_failed) }
+            DownloadStore.State.CANCELLED -> getString(R.string.cancelled)
         }
     }
 
@@ -105,13 +106,13 @@ class QueueActivity : AppCompatActivity() {
                 t.isActive() -> {
                     action.visibility = View.VISIBLE
                     action.setImageResource(android.R.drawable.ic_menu_close_clear_cancel)
-                    action.contentDescription = "Cancel ${t.title}"
+                    action.contentDescription = getString(R.string.cancel_item, t.title)
                     action.setOnClickListener { DownloadService.cancel(this@QueueActivity, t.id) }
                 }
                 t.state == DownloadStore.State.FAILED || t.state == DownloadStore.State.CANCELLED -> {
                     action.visibility = View.VISIBLE
                     action.setImageResource(android.R.drawable.ic_menu_rotate)
-                    action.contentDescription = "Retry ${t.title}"
+                    action.contentDescription = getString(R.string.retry_item, t.title)
                     action.setOnClickListener { DownloadService.retry(this@QueueActivity, t) }
                 }
                 else -> action.visibility = View.GONE

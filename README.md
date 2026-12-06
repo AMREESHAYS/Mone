@@ -55,7 +55,7 @@ A clean, open-source Android video downloader powered by [yt-dlp](https://github
 > [!IMPORTANT]
 > **Requires a 64-bit Android phone** (`arm64-v8a`) running **Android 7.0+**. The download engine (embedded Python + yt-dlp + ffmpeg) ships 64-bit binaries only, so Mone **cannot install on 32-bit-only devices** (`armeabi-v7a`) — you'll get `INSTALL_FAILED_NO_MATCHING_ABIS`. Practically every phone since ~2017 is 64-bit; only some very low-end/old models are affected.
 
-1. Download the latest **`Mone-vX.Y.Z.apk`** from the [**Releases**](https://github.com/AMREESHAYS/Mone/releases/latest) page.
+1. Download the latest **`Mone-vX.Y.Z-arm64-v8a.apk`** from the [**Releases**](https://github.com/AMREESHAYS/Mone/releases/latest) page. It fits every phone Mone supports. `Mone-vX.Y.Z-universal.apk` also includes `x86_64` libraries for emulators and is about 11 MB bigger. Mone's engine has no 32-bit (`armeabi-v7a`, `x86`) builds, so there are no APKs for those.
 2. Open it on your Android phone and allow **install from unknown sources**.
 3. On first launch, grant **All files access** (to save into the `Mone` folder) and **notifications**.
 
@@ -100,7 +100,7 @@ Requires Android Studio, JDK 17+, and an `arm64-v8a` device. An `x86_64` emulato
 git clone https://github.com/AMREESHAYS/Mone.git
 cd Mone
 ./gradlew assembleDebug
-# → app/build/outputs/apk/debug/app-debug.apk
+# → app/build/outputs/apk/debug/app-arm64-v8a-debug.apk (phones) and app-universal-debug.apk
 ```
 
 ## 🧩 How it works

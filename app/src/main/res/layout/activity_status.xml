@@ -10,10 +10,10 @@
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        app:navigationContentDescription="Back"
+        app:navigationContentDescription="@string/back"
         app:navigationIcon="?attr/homeAsUpIndicator"
-        app:subtitle="Statuses you've viewed in WhatsApp"
-        app:title="WhatsApp status" />
+        app:subtitle="@string/status_subtitle"
+        app:title="@string/title_status" />
 
     <FrameLayout
         android:layout_width="match_parent"
@@ -50,7 +50,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="16dp"
-                android:text="Allow file access"
+                android:text="@string/allow_file_access"
                 android:visibility="gone" />
         </LinearLayout>
     </FrameLayout>
@@ -61,6 +61,6 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_margin="12dp"
-        android:text="Save all to gallery" />
+        android:text="@string/save_all" />
 
 </LinearLayout>
